@@ -11,7 +11,7 @@ void UMeleeAnimNotifyState::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimS
 {
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
 	
-	GetSocketLocations(MeshComp, StartSocketLocation, EndSocketLocation);
+	
 }
 
 void UMeleeAnimNotifyState::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
@@ -30,11 +30,23 @@ void UMeleeAnimNotifyState::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSe
 	{
 		return;
 	}
-	//World->WorldType returns 1 Game, 2 Editor, 3 PIE, 4 Editor Preview, 5 GamePreview
-	if (World->WorldType == EWorldType::Editor && bDrawDebug)
+	
+	FVector StartLocation;
+	FVector EndLocation;
+	FQuat MeshRotation;
+	
+	if (!GetSocketLocationRotation(MeshComp, StartLocation, EndLocation, MeshRotation))
 	{
-		FVector Center = (StartSocketLocation + EndSocketLocation) * 0.5f;
+		return;
 	}
+	FVector Center = (StartLocation + EndLocation) * 0.5f;
+	//World->WorldType returns 1 Game, 2 Editor, 3 PIE, 4 EditorPreview, 5 GamePreview
+	if (World->WorldType == EWorldType::EditorPreview && bDrawDebug)
+	{
+		DrawDebugCapsule(World, Center, HalfHeight, Radius, MeshRotation, FColor::Red, false, DebugDrawTime);
+	}
+	
+	
 	
 
 }
@@ -45,8 +57,8 @@ void UMeleeAnimNotifyState::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSeq
 	Super::NotifyEnd(MeshComp, Animation, EventReference);
 }
 
-const bool UMeleeAnimNotifyState::GetSocketLocations(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation,
-	FVector& OutEndLocation) const
+bool UMeleeAnimNotifyState::GetSocketLocationRotation(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation,
+	FVector& OutEndLocation,  FQuat& MeshRotation) const
 {
 	if (!IsValid(MeshComp))
 	{
@@ -54,6 +66,12 @@ const bool UMeleeAnimNotifyState::GetSocketLocations(USkeletalMeshComponent* Mes
 	}
 	
 	const AActor* Owner = MeshComp->GetOwner();
+	
+	if (!Owner)
+	{
+		return false;
+	}
+	
 	TArray<UStaticMeshComponent*> MeshComponents;
 	Owner->GetComponents<UStaticMeshComponent>(MeshComponents);
 	for (UStaticMeshComponent* MeshComponent : MeshComponents)
@@ -62,12 +80,12 @@ const bool UMeleeAnimNotifyState::GetSocketLocations(USkeletalMeshComponent* Mes
 		{
 			OutStartLocation = MeshComponent->GetSocketLocation(StartSocketName);
 			OutEndLocation = MeshComponent->GetSocketLocation(EndSocketName);
-			WeaponRotation = MeshComponent->GetComponentRotation();
+			MeshRotation = FQuat(MeshComponent->GetComponentRotation());
 			return true;
 		}
 	}
 	
 
 	
-	return true;
+	return false;
 }
