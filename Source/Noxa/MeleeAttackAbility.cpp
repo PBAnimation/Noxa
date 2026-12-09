@@ -45,10 +45,25 @@ bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject,
 		FQuat CurrentRotation = FQuat::Slerp(PeriousRotation, FQuat(Rotation), Alpha);
 		
 		const bool bHit = World->SweepMultiByChannel(OutHits, CurrentSeepStart, CurrentSweepEnd, CurrentRotation, TraceChannel,
-		                                       FCollisionShape::MakeCapsule(Radius, HalfHeight), CollisionParams);;
+		                                       FCollisionShape::MakeCapsule(Radius, HalfHeight), CollisionParams);
+		FVector Cecnter = (CurrentSeepStart + CurrentSweepEnd) * 0.5f;
+		
+		
 		if (bHit)
 		{
 			Result = true;
+			if (DrawDebugType == EDrawDebugTrace::ForDuration)
+			{
+				DrawDebugCapsuleBySocket(World, Cecnter, HalfHeight, Radius, CurrentRotation, FColor::Green, false, DrawTime);
+			}
+		}
+		else
+		{
+			Result = false;
+			if (DrawDebugType == EDrawDebugTrace::ForDuration)
+			{
+				DrawDebugCapsuleBySocket(World, Cecnter, HalfHeight, Radius, CurrentRotation, FColor::Red, false, DrawTime);
+			}
 		}
 	}
 	
@@ -75,5 +90,5 @@ void UMeleeAttackAbility::DrawDebugCapsuleBySocket(UWorld* World, const FVector&
                                                    const FQuat& Rotation, const FColor& Color, bool bPersistentLines, float LifeTime)
 {
 	
-	
+	DrawDebugCapsule(World, Center, HalfHeight, Radius, Rotation, Color, bPersistentLines, 5.0f);
 }
