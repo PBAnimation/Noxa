@@ -49,10 +49,7 @@ public:
 	
 private:
 	
-	FVector StartSocketLocation;
-	FVector EndSocketLocation;
-	FQuat WeaponRotation;
 	
-	const bool GetSocketLocations(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation, FVector& OutEndLocation) const;
+	bool GetSocketLocationRotation(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation, FVector& OutEndLocation, FQuat& MeshRotation) const;
 	
 };
