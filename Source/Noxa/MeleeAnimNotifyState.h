@@ -7,7 +7,8 @@
 #include "MeleeAnimNotifyState.generated.h"
 
 /**
- * 
+ * This class is use to define a custom animation notify state for melee attacks in the game.
+ * This notify state is finding proper sockets on the player skeletal mesh and get data for it to sane it (in bp) to attack gameplay ability
  */
 UCLASS(abstract)
 class NOXA_API UMeleeAnimNotifyState : public UAnimNotifyState
@@ -18,11 +19,11 @@ public:
 	
 	///The name of the socket on weapon mesh form player char
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	FName StartSocketName = "MeleeAttackStart";
+	FName StartSocketName = "Handle";
 	
 	///The name of the socket on weapon mesh form player char
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	FName EndSocketName = "MeleeAttackEnd";
+	FName EndSocketName = "Tip";
 	
 	///Enable debug draw for the capsule trace
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
@@ -32,24 +33,36 @@ public:
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
 	float DebugDrawTime = 0.1f;
 	
+	//The name of the socket on Char Mesh where the weapon is attached, this is used to get the weapon mesh location and rotation
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
+	FName WeaponSocketName;
+	
+	//Radius of the capsule used for the melee attack trace
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "MeleeAnimNotifyState")
 	float Radius = 10.0f;
 	
-	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
+	//Half height of the capsule used for the melee attack trace
+	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "MeleeAnimNotifyState")
 	float HalfHeight = 10.0f;
 	
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	float MaxSweepDistance = 25.0f
+	float MaxSweepDistance = 25.0f;
 	
-	;
+	UPROPERTY(BlueprintReadOnly,Category = "MeleeAnimNotifyState")
+	FVector StartLocation = FVector::ZeroVector;
+	
+	UPROPERTY(BlueprintReadOnly,Category = "MeleeAnimNotifyState")
+	FVector EndLocation = FVector::ZeroVector;
+	
+	UPROPERTY(BlueprintReadOnly,Category = "MeleeAnimNotifyState")
+	FQuat WeaponRotation = FQuat::Identity;
+	
+
 	
 	virtual void NotifyBegin(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
 	virtual void NotifyTick(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, float FrameDeltaTime, const FAnimNotifyEventReference& EventReference) override;
 	virtual void NotifyEnd(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, const FAnimNotifyEventReference& EventReference) override;
 	
-private:
-	
-	
-	bool GetSocketLocationRotation(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation, FVector& OutEndLocation, FQuat& MeshRotation) const;
+
 	
 };

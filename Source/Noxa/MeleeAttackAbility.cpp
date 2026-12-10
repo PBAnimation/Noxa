@@ -3,11 +3,12 @@
 
 #include "MeleeAttackAbility.h"
 #include "DrawDebugHelpers.h"
+#include "MeleeAnimNotifyState.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 
-bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject, const FVector& Start,
-	const FVector& End, float Radius, float HalfHeight, const TArray<AActor*>& ActorsToIgnore, const FRotator& Rotation,
-	TArray<FHitResult>& OutHits, ECollisionChannel TraceChannel, bool bTraceComplex,
-	EDrawDebugTrace::Type DrawDebugType, float DrawTime)
+bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject, UObject* AnimStateObject, const TArray<AActor*>& ActorsToIgnore,
+                                                    ECollisionChannel TraceChannel,	EDrawDebugTrace::Type DrawDebugType, float DrawTime)
 {
 	
 	if (!WorldContextObject)
@@ -24,11 +25,29 @@ bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject,
 	
 	bool Result = false;
 	
+	TArray<FHitResult> Hits;
+	
+	TArray<AActor*> IgnoredActors = ActorsToIgnore;
+	IgnoredActors.Add(GetAvatarActorFromActorInfo());
+	
 	FCollisionQueryParams CollisionParams;
-	CollisionParams.AddIgnoredActors(ActorsToIgnore);
-
-	const float DistanceStart = FVector::Distance(PeriousStartLocation, Start);
-	const float DistanceEnd = FVector::Distance(PeriousEndLocation, End);
+	CollisionParams.AddIgnoredActors(IgnoredActors);
+	
+	UMeleeAnimNotifyState* AnimNotifyState = Cast<UMeleeAnimNotifyState>(AnimStateObject);
+	
+	if (!AnimNotifyState)
+	{
+		return false;
+	}
+	
+	FVector StartSocketLocation = AnimNotifyState->StartLocation;
+	FVector EndSocketLocation = AnimNotifyState->EndLocation;
+	FRotator Rotation = FQuat(AnimNotifyState->WeaponRotation).Rotator();
+	float Radius = AnimNotifyState->Radius;
+	float HalfHeight = AnimNotifyState->HalfHeight;
+	
+	const float DistanceStart = FVector::Distance(PeriousStartLocation, StartSocketLocation);
+	const float DistanceEnd = FVector::Distance(PeriousEndLocation, EndSocketLocation);
 	
 	float MaxDistance = FMath::Max(DistanceStart, DistanceEnd);
 	
@@ -39,51 +58,88 @@ bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject,
 	for (int32 i = 0; i <= NumSteps; ++i)
 	{
 		const float Alpha = static_cast<float>(i) / NumSteps;
-		const FVector CurrentSeepStart = FMath::Lerp(PeriousStartLocation, Start, Alpha);
-		const FVector CurrentSweepEnd = FMath::Lerp(PeriousEndLocation, End, Alpha);
+		const FVector CurrentSweepStart = FMath::Lerp(PeriousStartLocation, StartSocketLocation, Alpha);
+		const FVector CurrentSweepEnd = FMath::Lerp(PeriousEndLocation, EndSocketLocation, Alpha);
 		
 		FQuat CurrentRotation = FQuat::Slerp(PeriousRotation, FQuat(Rotation), Alpha);
 		
-		const bool bHit = World->SweepMultiByChannel(OutHits, CurrentSeepStart, CurrentSweepEnd, CurrentRotation, TraceChannel,
+		bool bHit = World->SweepMultiByChannel(Hits, CurrentSweepStart, CurrentSweepEnd, CurrentRotation, TraceChannel,
 		                                       FCollisionShape::MakeCapsule(Radius, HalfHeight), CollisionParams);
-		FVector Cecnter = (CurrentSeepStart + CurrentSweepEnd) * 0.5f;
+		FVector Center = (CurrentSweepStart + CurrentSweepEnd) * 0.5f;
 		
-		
-		if (bHit)
+		for (const FHitResult& Hit : Hits)
 		{
-			Result = true;
-			if (DrawDebugType == EDrawDebugTrace::ForDuration)
+			AActor* HitActor = Hit.GetActor();
+			
+			if (!IsValid(HitActor))
 			{
-				DrawDebugCapsuleBySocket(World, Cecnter, HalfHeight, Radius, CurrentRotation, FColor::Green, false, DrawTime);
+				continue; //continu if hit actor in not valid (dead or something)
+			}
+			
+			if (IsValid(HitActor))
+			{
+				HitActorsPerSwing.Add(HitActor);
+				// You can add additional logic here to handle the hit actor, such as applying damage or triggering events
 			}
 		}
-		else
+		
+		Result = bHit;
+		
+		if (DrawDebugType == EDrawDebugTrace::ForDuration && bHit)
 		{
-			Result = false;
-			if (DrawDebugType == EDrawDebugTrace::ForDuration)
-			{
-				DrawDebugCapsuleBySocket(World, Cecnter, HalfHeight, Radius, CurrentRotation, FColor::Red, false, DrawTime);
-			}
+			DrawDebugCapsuleBySocket(World, Center, HalfHeight, Radius, CurrentRotation, FColor::Green, false, DrawTime);
 		}
+		
+		if (DrawDebugType == EDrawDebugTrace::ForDuration && !bHit)
+		{
+			DrawDebugCapsuleBySocket(World, Center, HalfHeight, Radius, CurrentRotation, FColor::Red, false, DrawTime);
+		}
+
 	}
 	
 	
 	
-	PeriousStartLocation = Start;
-	PeriousEndLocation = End;
+	PeriousStartLocation = StartSocketLocation;
+	PeriousEndLocation = EndSocketLocation;
 	PeriousRotation = FQuat(Rotation);
 	
 	return  Result;
 }
 
-void UMeleeAttackAbility::SetupSockets(const FVector& StartLocation, const FVector& EndLocation,
-	const FRotator& Rotation)
-{
-	PeriousStartLocation = StartLocation;
-	PeriousEndLocation = EndLocation;
-	PeriousRotation = FQuat(Rotation);
-	
 
+void UMeleeAttackAbility::FilterHitResults(const TArray<FHitResult> Hits, TArray<AActor*>& OutActors,
+	TArray<FHitResult>& OutHitResults)
+{
+	
+	for (const FHitResult& Hit : Hits)
+	{
+		AActor* HitActor = Hit.GetActor();
+		if (!HitActorsPerSwing.Contains(HitActor))
+		{
+			if (IsValid(HitActor))
+			{
+				HitActorsPerSwing.Add(HitActor);
+			}
+		}
+	}
+}
+
+void UMeleeAttackAbility::ClearHitActors()
+{
+	HitActorsPerSwing.Empty();
+}
+
+void UMeleeAttackAbility::SetAnimState(UObject* AnimStateObject)
+{
+	UMeleeAnimNotifyState* AnimNotifyState = Cast<UMeleeAnimNotifyState>(AnimStateObject);
+	if (AnimNotifyState)
+	{
+		AnimState = AnimNotifyState;
+	}
+	else
+	{
+		AnimState = nullptr;
+	}
 }
 
 void UMeleeAttackAbility::DrawDebugCapsuleBySocket(UWorld* World, const FVector& Center, float HalfHeight, float Radius,
@@ -91,4 +147,14 @@ void UMeleeAttackAbility::DrawDebugCapsuleBySocket(UWorld* World, const FVector&
 {
 	
 	DrawDebugCapsule(World, Center, HalfHeight, Radius, Rotation, Color, bPersistentLines, 5.0f);
+}
+
+void ApplyDamageToHitActors(const AActor* HitActor)
+{
+	if (UAbilitySystemComponent* ASC =
+	UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(HitActor, true))
+	{
+		// Add Logic to deal dmg to hit enemy not know how uet
+	}
+
 }
