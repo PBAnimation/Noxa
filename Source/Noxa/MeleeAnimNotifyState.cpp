@@ -5,13 +5,35 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SceneComponent.h"
+#include "HAL/IConsoleManager.h"
 
 void UMeleeAnimNotifyState::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
 	float TotalDuration, const FAnimNotifyEventReference& EventReference)
 {
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
 	
-	
+	const TArray<USceneComponent*>& AttachedComponents =
+		
+		//This should be only called once on begin, we need to exclude thhis from tick in shiped //
+			
+	MeshComp->GetAttachChildren();
+
+	for (USceneComponent* Component : AttachedComponents)
+	{
+		if (Component->GetAttachSocketName() == WeaponSocketName)
+		{
+			UStaticMeshComponent* WeaponMesh =
+				Cast<UStaticMeshComponent>(Component);
+
+			if (IsValid(WeaponMesh))
+			{
+				StartLocation = WeaponMesh->GetSocketLocation(StartSocketName);
+				EndLocation = WeaponMesh->GetSocketLocation(EndSocketName);
+				WeaponRotation = FQuat(WeaponMesh->GetComponentRotation());
+			}
+		}
+	}
 }
 
 void UMeleeAnimNotifyState::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
@@ -19,36 +41,68 @@ void UMeleeAnimNotifyState::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSe
 {
 	Super::NotifyTick(MeshComp, Animation, FrameDeltaTime, EventReference);
 	
+#if !UE_BUILD_SHIPPING
+	
 	if (!IsValid(MeshComp))
 	{
 		return;
 	}
 	
-	UWorld* World = MeshComp->GetWorld();
+	const UWorld* World = MeshComp->GetWorld();
 	
 	if (!IsValid(World))
 	{
 		return;
 	}
 	
-	FVector StartLocation;
-	FVector EndLocation;
-	FQuat MeshRotation;
 	
-	if (!GetSocketLocationRotation(MeshComp, StartLocation, EndLocation, MeshRotation))
+	const TArray<USceneComponent*>& AttachedComponents =
+	MeshComp->GetAttachChildren();
+
+	for (USceneComponent* Component : AttachedComponents)
 	{
-		return;
+		if (Component->GetAttachSocketName() == WeaponSocketName)
+		{
+			UStaticMeshComponent* WeaponMesh =
+				Cast<UStaticMeshComponent>(Component);
+
+			if (IsValid(WeaponMesh))
+			{
+				StartLocation = WeaponMesh->GetSocketLocation(StartSocketName);
+				EndLocation = WeaponMesh->GetSocketLocation(EndSocketName);
+				WeaponRotation = FQuat(WeaponMesh->GetComponentRotation());
+			}
+		}
 	}
-	FVector Center = (StartLocation + EndLocation) * 0.5f;
+	
+	const FVector Center = (StartLocation + EndLocation) * 0.5f;
 	//World->WorldType returns 1 Game, 2 Editor, 3 PIE, 4 EditorPreview, 5 GamePreview
 	if (World->WorldType == EWorldType::EditorPreview && bDrawDebug)
 	{
-		DrawDebugCapsule(World, Center, HalfHeight, Radius, MeshRotation, FColor::Red, false, DebugDrawTime);
+		DrawDebugCapsule(World, Center, HalfHeight, Radius, WeaponRotation, FColor::Red, false, DebugDrawTime);
 	}
 	
+	if (World->WorldType == EWorldType::PIE && bDrawDebug)
+	{
+		DrawDebugCapsule(World, Center, HalfHeight, Radius, WeaponRotation, FColor::Red, false, DebugDrawTime);
+	}
 	
+	// Console command to enable melee debug drawing in the game world
+	static TAutoConsoleVariable<bool> CVarMeleeDebug(
+	TEXT("Melee.Debug"),
+	false,
+	TEXT("Enable melee debug drawing"),
+	ECVF_Cheat
+	);
 	
+	if (CVarMeleeDebug.GetValueOnGameThread())
+	{
+		DrawDebugCapsule(World, Center, HalfHeight, Radius, WeaponRotation, FColor::Red, false, DebugDrawTime);
+	}
 
+	
+#endif
+	
 }
 
 void UMeleeAnimNotifyState::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
@@ -57,35 +111,5 @@ void UMeleeAnimNotifyState::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSeq
 	Super::NotifyEnd(MeshComp, Animation, EventReference);
 }
 
-bool UMeleeAnimNotifyState::GetSocketLocationRotation(USkeletalMeshComponent* MeshComp, FVector& OutStartLocation,
-	FVector& OutEndLocation,  FQuat& MeshRotation) const
-{
-	if (!IsValid(MeshComp))
-	{
-		return false;
-	}
-	
-	const AActor* Owner = MeshComp->GetOwner();
-	
-	if (!Owner)
-	{
-		return false;
-	}
-	
-	TArray<UStaticMeshComponent*> MeshComponents;
-	Owner->GetComponents<UStaticMeshComponent>(MeshComponents);
-	for (UStaticMeshComponent* MeshComponent : MeshComponents)
-	{
-		if (MeshComponent->DoesSocketExist(StartSocketName) && MeshComponent->DoesSocketExist(EndSocketName))
-		{
-			OutStartLocation = MeshComponent->GetSocketLocation(StartSocketName);
-			OutEndLocation = MeshComponent->GetSocketLocation(EndSocketName);
-			MeshRotation = FQuat(MeshComponent->GetComponentRotation());
-			return true;
-		}
-	}
-	
 
-	
-	return false;
-}
+

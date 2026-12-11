@@ -7,8 +7,10 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "MeleeAttackAbility.generated.h"
 
+class UMeleeAnimNotifyState;
 /**
- * 
+ * Custom Gameplay Ability class for melee attacks in the game.
+ * This class provides functionality for performing melee attacks, including capsule tracing for hit detection.
  */
 UCLASS()
 class NOXA_API UMeleeAttackAbility : public UGameplayAbility
@@ -23,26 +25,44 @@ public:
 	
 	FQuat PeriousRotation;
 	
+	// Perform trace using the tick task
+	UPROPERTY(BlueprintReadWrite, Category = "Collision")
+	bool bCanTrace = false;
 	
+	// Contains all data need for the capsule trace to detect hits during a melee attack
+	UPROPERTY(BlueprintReadOnly, Category = "Collision")
+	TObjectPtr<UMeleeAnimNotifyState> AnimState;
+	
+	// Contains the actors that have been hit during the current melee attack
+	UPROPERTY(BlueprintReadOnly, Category = "Collision")
+	TSet<TObjectPtr<AActor>> HitActorsPerSwing;
+	
+	UPROPERTY(BlueprintReadOnly, Category = "Collision")
+	TArray<TSubclassOf<FActiveGameplayEffect>> DamegeEffectsClasses;;
+	
+	// ----- Functions -----
 	
 	UFUNCTION(BlueprintCallable, Category = "Collision")
 	bool CapsuleTraceMultiBySocket(
 		UObject* WorldContextObject,
-		const FVector& Start,
-		const FVector& End,
-		float Radius,
-		float HalfHeight,
+		UObject* AnimStateObject,
 		const TArray<AActor*>& ActorsToIgnore,
-		const FRotator& Rotation,
-		TArray<FHitResult>& OutHits,
 		ECollisionChannel TraceChannel = ECC_Visibility,
-		bool bTraceComplex = false,
 		EDrawDebugTrace::Type DrawDebugType = EDrawDebugTrace::None,
 		float DrawTime = 5.0f
 		);
 	
+
 	UFUNCTION(BlueprintCallable, Category = "Collision")
-	void SetupSockets(const FVector& StartLocation, const FVector& EndLocation, const FRotator& Rotation);
+	void FilterHitResults(const TArray<FHitResult> Hits, TArray<AActor*>& OutActors, TArray<FHitResult>& OutHitResults);
+	
+	// Clear the list of hit actors after one melee attck
+	UFUNCTION(BlueprintCallable, Category = "Collision")
+	void ClearHitActors();
+	
+	//Set object in AnimState variable
+	UFUNCTION(BlueprintCallable, Category = "Collision")
+	void SetAnimState(UObject* AnimStateObject);
 	
 private:
 	
@@ -56,3 +76,5 @@ private:
 		bool bPersistentLines,
 		float LifeTime);
 };
+
+	void ApplyDamageToHitActors(const AActor* HitActor);
