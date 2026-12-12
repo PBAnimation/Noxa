@@ -37,8 +37,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Collision")
 	TSet<TObjectPtr<AActor>> HitActorsPerSwing;
 	
+	// If ture collision detection can be perform
 	UPROPERTY(BlueprintReadOnly, Category = "Collision")
-	TArray<TSubclassOf<FActiveGameplayEffect>> DamegeEffectsClasses;;
+	bool bCanSpawnTrace;
 	
 	// ----- Functions -----
 	
@@ -63,6 +64,10 @@ public:
 	//Set object in AnimState variable
 	UFUNCTION(BlueprintCallable, Category = "Collision")
 	void SetAnimState(UObject* AnimStateObject);
+	
+	// Set variable CanSpawnTrace
+	UFUNCTION(BlueprintCallable, Category = "Collision")
+	void SetShouldSpawnTrace(bool bShouldSpawnTrace);
 	
 private:
 	

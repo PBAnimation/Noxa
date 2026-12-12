@@ -8,8 +8,9 @@
 #include "Components/SceneComponent.h"
 #include "HAL/IConsoleManager.h"
 
+
 void UMeleeAnimNotifyState::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation,
-	float TotalDuration, const FAnimNotifyEventReference& EventReference)
+                                        float TotalDuration, const FAnimNotifyEventReference& EventReference)
 {
 	Super::NotifyBegin(MeshComp, Animation, TotalDuration, EventReference);
 	
@@ -110,6 +111,7 @@ void UMeleeAnimNotifyState::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSeq
 {
 	Super::NotifyEnd(MeshComp, Animation, EventReference);
 }
+
 
 
 

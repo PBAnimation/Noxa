@@ -3,7 +3,7 @@
 
 #include "MeleeAttackAbility.h"
 #include "DrawDebugHelpers.h"
-#include "MeleeAnimNotifyState.h"
+#include "Noxa/AbilitySystem/AnimNotify/MeleeAnimNotifyState.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 
@@ -19,6 +19,11 @@ bool UMeleeAttackAbility::CapsuleTraceMultiBySocket(UObject* WorldContextObject,
 	UWorld* World = WorldContextObject->GetWorld();
 	
 	if (!World)
+	{
+		return false;
+	}
+	
+	if (!bCanSpawnTrace)
 	{
 		return false;
 	}
@@ -140,6 +145,11 @@ void UMeleeAttackAbility::SetAnimState(UObject* AnimStateObject)
 	{
 		AnimState = nullptr;
 	}
+}
+
+void UMeleeAttackAbility::SetShouldSpawnTrace(bool bShouldSpawnTrace)
+{
+	bCanSpawnTrace = bShouldSpawnTrace;
 }
 
 void UMeleeAttackAbility::DrawDebugCapsuleBySocket(UWorld* World, const FVector& Center, float HalfHeight, float Radius,

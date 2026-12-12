@@ -35,7 +35,7 @@ public:
 	
 	//The name of the socket on Char Mesh where the weapon is attached, this is used to get the weapon mesh location and rotation
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	FName WeaponSocketName;
+	FName WeaponSocketName = "Weapon_Holder";
 	
 	//Radius of the capsule used for the melee attack trace
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "MeleeAnimNotifyState")
@@ -57,12 +57,14 @@ public:
 	UPROPERTY(BlueprintReadOnly,Category = "MeleeAnimNotifyState")
 	FQuat WeaponRotation = FQuat::Identity;
 	
-
+	
+	//_____ Functions _____//
+	
 	
 	virtual void NotifyBegin(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference) override;
 	virtual void NotifyTick(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, float FrameDeltaTime, const FAnimNotifyEventReference& EventReference) override;
 	virtual void NotifyEnd(USkeletalMeshComponent * MeshComp, UAnimSequenceBase * Animation, const FAnimNotifyEventReference& EventReference) override;
 	
-
+	
 	
 };
