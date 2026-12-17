@@ -33,6 +33,7 @@ void UBaseAttributeSet::PostGameplayEffectExecute(const struct FGameplayEffectMo
 	if (Data.EvaluatedData.Attribute == GetDamageAttribute())
 	{
 		float DamageDone = GetDamage();
+		UE_LOG(LogTemp, Warning, TEXT("Damage Before: %f"), GetDamage());
 		if (DamageDone > 0.0f)
 		{
 			float NewHealth = GetHealth() - DamageDone;

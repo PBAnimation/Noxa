@@ -25,14 +25,6 @@ public:
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
 	FName EndSocketName = "Tip";
 	
-	///Enable debug draw for the capsule trace
-	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	bool bDrawDebug = false;
-	
-	///The time for which the debug draw will be visible in the game world
-	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
-	float DebugDrawTime = 0.1f;
-	
 	//The name of the socket on Char Mesh where the weapon is attached, this is used to get the weapon mesh location and rotation
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
 	FName WeaponSocketName = "Weapon_Holder";
@@ -44,6 +36,15 @@ public:
 	//Half height of the capsule used for the melee attack trace
 	UPROPERTY(EditAnywhere, BlueprintReadOnly,Category = "MeleeAnimNotifyState")
 	float HalfHeight = 10.0f;
+	
+	///Enable debug draw for the capsule trace
+	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
+	bool bDrawDebug = false;
+	
+	///The time for which the debug draw will be visible in the game world
+	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
+	float DebugDrawTime = 0.1f;
+	
 	
 	UPROPERTY(EditAnywhere, Category = "MeleeAnimNotifyState")
 	float MaxSweepDistance = 25.0f;

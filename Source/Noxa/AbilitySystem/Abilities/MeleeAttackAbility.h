@@ -20,18 +20,11 @@ class NOXA_API UMeleeAttackAbility : public UGameplayAbility
 public:
 	
 	
-	FVector PeriousStartLocation;
-	FVector PeriousEndLocation;
-	
-	FQuat PeriousRotation;
+
 	
 	// Perform trace using the tick task
 	UPROPERTY(BlueprintReadWrite, Category = "Collision")
 	bool bCanTrace = false;
-	
-	// Contains all data need for the capsule trace to detect hits during a melee attack
-	UPROPERTY(BlueprintReadOnly, Category = "Collision")
-	TObjectPtr<UMeleeAnimNotifyState> AnimState;
 	
 	// Contains the actors that have been hit during the current melee attack
 	UPROPERTY(BlueprintReadOnly, Category = "Collision")
@@ -41,12 +34,17 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Collision")
 	bool bCanSpawnTrace;
 	
+	UPROPERTY(EditAnywhere, Category = "Damage")
+	TSubclassOf<UGameplayEffect> DamageEffect;
+	
+	UPROPERTY(EditAnywhere, Category = "Damage")
+	float DamageValue;
+	
 	// ----- Functions -----
 	
 	UFUNCTION(BlueprintCallable, Category = "Collision")
 	bool CapsuleTraceMultiBySocket(
 		UObject* WorldContextObject,
-		UObject* AnimStateObject,
 		const TArray<AActor*>& ActorsToIgnore,
 		ECollisionChannel TraceChannel = ECC_Visibility,
 		EDrawDebugTrace::Type DrawDebugType = EDrawDebugTrace::None,
@@ -61,10 +59,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Collision")
 	void ClearHitActors();
 	
-	//Set object in AnimState variable
-	UFUNCTION(BlueprintCallable, Category = "Collision")
-	void SetAnimState(UObject* AnimStateObject);
-	
 	// Set variable CanSpawnTrace
 	UFUNCTION(BlueprintCallable, Category = "Collision")
 	void SetShouldSpawnTrace(bool bShouldSpawnTrace);
@@ -72,7 +66,7 @@ public:
 private:
 	
 	void DrawDebugCapsuleBySocket(
-		UWorld* World,
+		const UWorld* World,
 		const FVector& Center,
 		float HalfHeight,
 		float Radius,
@@ -80,6 +74,7 @@ private:
 		const FColor& Color,
 		bool bPersistentLines,
 		float LifeTime);
+	
+	void ApplyDamageToHitActor(AActor* HitActor);
 };
 
-	void ApplyDamageToHitActors(const AActor* HitActor);
